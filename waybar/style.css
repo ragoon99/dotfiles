@@ -28,10 +28,21 @@ tooltip label {
 	color: white;
 }
 
-#workspaces, #cpu, #memory, #network, #clock {
+#workspaces, #clock, #tray {
 	padding: 0 10px;
     border-radius: 8;
     background: @sky-midnight;
+}
+
+#system {
+	background-color: @sky-midnight;
+	color: @star-white;
+	border-radius: 8;
+	padding: 2px 8px;
+}
+
+#backlight, #audio, #network, #battery {
+	padding: 0 5px;
 }
 
 #workspaces button {
@@ -53,13 +64,6 @@ tooltip label {
 	animation-timing-function: steps(12);
 	animation-iteration-count: infinite;
 	animation-direction: alternate;
-}
-
-#backlight, #battery, #mpris {
-	background-color: @sky-midnight;
-	color: @star-white;
-	border-radius: 8;
-	padding: 2px 8px;
 }
 
 #battery.charging {
