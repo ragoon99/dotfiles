@@ -203,6 +203,12 @@ local lsp_configs = {
 		filetypes = { "php" },
 		root_markers = { ".git", "composer.json" },
 	},
+	zls = {
+		name = "zls",
+		cmd = { "zls" },
+		filetypes = { "zig" },
+		root_markers = { "build.zig" },
+	},
 }
 
 vim.lsp.config("*", {
