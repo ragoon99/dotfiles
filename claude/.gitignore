@@ -1,0 +1,14 @@
+# Ignore everything by default
+/*
+
+# Then allow only real config
+!.gitignore
+!settings.json
+!CLAUDE.md
+!keybindings.json
+!statusline.sh
+!agents/
+!commands/
+!skills/
+!hooks/
+!output-styles/

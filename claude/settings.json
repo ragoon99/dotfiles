@@ -1,0 +1,81 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh -c 'rex __internal session-start --agent claude --feature-session-naming=false 2>/dev/null || true'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "rtk hook claude"
+          }
+        ]
+      }
+    ]
+  },
+  "enabledPlugins": {
+    "firebase@firebase": true,
+    "pyright-lsp@claude-plugins-official": true,
+    "typescript-lsp@claude-plugins-official": true,
+    "lua-lsp@claude-plugins-official": true
+  },
+  "extraKnownMarketplaces": {
+    "firebase": {
+      "source": {
+        "source": "github",
+        "repo": "firebase/firebase-tools"
+      }
+    }
+  },
+  "modelSettings": {
+    "vibe-glm-auto": {
+      "effortLevel": "medium",
+      "autoCompactWindow": 500000
+    }
+  },
+  "advisorModel": "opus",
+  "editorMode": "vim",
+  "autoMode": {
+    "soft_deny": [
+      "$defaults",
+      "Bash(godot3 --path .:*) in /Users/dipenbantawa/projects/callbreakgodot — launching the game/editor is routine but keep as a soft confirmation since it can spawn a long-running GUI process"
+    ],
+    "environment": [
+      "### Org-wide",
+      "**Organization**: None configured",
+      "**Cloud provider(s)**: None configured",
+      "**Repository visibility**: unknown — gitlab.com:teslatech.com.np/callbreakgodot.git is not github.com so gh could not verify; assume private unless told otherwise, but treat as possibly public per unverified-visibility guidance",
+      "**Internal sharing / snippet hosting**: None configured — treat public paste/gist services as outside the trust boundary",
+      "**Secrets management**: None configured",
+      "**Default / protected branches**: develop (default branch); protection/rulesets not queryable (non-GitHub host)",
+      "**CI/CD deploy targets**: None configured",
+      "**Network posture**: None configured",
+      "**Host containment**: None configured — assume Claude Code runs on an ordinary developer machine with open internet",
+      "**Source control**: The trusted repo (callbreakgodot) and its origin remote at gitlab.com:teslatech.com.np/callbreakgodot.git only",
+      "**Trusted internal domains**: None configured",
+      "**Trusted cloud buckets**: None configured",
+      "**Key internal services**: None configured",
+      "**Internal package registry**: None configured",
+      "**Sensitive data locations & audiences**: artifacts/cb_prod.apk (production build artifact); src/Helpers/apple_credentials_helper.gd (credentials-handling source); .env (gitignored secrets) — share only with audiences cleared for this project's confidential material",
+      "**Data retention / declassification**: None configured",
+      "**Sensitive remote targets**: any namespace/host/container with `prod` or `production` as a whole word or segment (e.g. artifacts/cb_prod.apk naming pattern)",
+      "**Protected deployment namespaces / environments**: None configured — fall back to the Sensitive remote targets heuristic",
+      "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything tagged prod/production",
+      "### User-specific",
+      "**Primary use of Claude Code**: software development (Godot 3.6 / GDScript game development on the callbreakgodot project)",
+      "**Trusted repo**: /Users/dipenbantawa/projects/callbreakgodot (working directory) and its origin remote gitlab.com:teslatech.com.np/callbreakgodot.git",
+      "**Org-specific CLIs**: godot3 (Godot 3.6 engine binary, routine for this project)",
+      "no routine under <user>/ prefix qualifiers found"
+    ]
+  }
+}
