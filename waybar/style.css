@@ -30,7 +30,7 @@ tooltip label {
 	color: white;
 }
 
-#workspaces, #clock, #tray {
+#workspaces, #clock, #custom-nepalidate, #tray {
 	padding: 0 10px;
     border-radius: 8;
     background: @sky-midnight;
@@ -43,8 +43,18 @@ tooltip label {
 	padding: 2px 8px;
 }
 
-#backlight, #audio, #network, #custom-battery {
+#backlight, #audio, #network, #custom-battery,
+#custom-updates, #idle_inhibitor, #custom-tailscale {
 	padding: 0 5px;
+}
+
+#idle_inhibitor.activated,
+#custom-updates.error {
+	color: @flower-gold;
+}
+
+#custom-tailscale.disconnected {
+	opacity: 0.4;
 }
 
 #workspaces button {

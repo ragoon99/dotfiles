@@ -18,6 +18,7 @@
 		"tray",
 		"custom/sysinfo",
 		"group/system",
+		"custom/nepalidate",
 		"clock",
 		"custom/power",
     ],
@@ -48,9 +49,12 @@
 	"group/system": {
 		"orientation": "horizontal",
 		"modules": [
+			"custom/updates",
+			"idle_inhibitor",
 			"group/audio",
 			"backlight",
 			"network",
+			"custom/tailscale",
 			"custom/battery"
 		]
 	},
@@ -164,6 +168,38 @@
 		"tooltip-format-ethernet": "{ifname} ",
 		"tooltip-format-disconnected": "Disconnected",
 		"max-length": 20
+	},
+	"idle_inhibitor": {
+		"format": "{icon}",
+		"format-icons": {
+			"activated": "󰅶",
+			"deactivated": "󰛊",
+		},
+		"tooltip-format-activated": "Keep awake: on",
+		"tooltip-format-deactivated": "Keep awake: off",
+	},
+	"custom/updates": {
+		"exec": "~/.config/waybar/scripts/waybar-updates.sh",
+		"interval": 3600,
+		"signal": 8,
+		"return-type": "json",
+		"format": "{text}",
+		"tooltip": true,
+		"on-click": "ghostty -e sh -c 'sudo pacman -Syu; pkill -RTMIN+8 -x waybar; printf \"\\nPress Enter to close\"; read -r _'",
+	},
+	"custom/tailscale": {
+		"exec": "~/.config/waybar/scripts/waybar-tailscale.sh",
+		"interval": 10,
+		"return-type": "json",
+		"format": "{text}",
+		"tooltip": true,
+	},
+	"custom/nepalidate": {
+		"exec": "~/.config/waybar/scripts/waybar-nepalidate.sh",
+		"interval": 60,
+		"return-type": "json",
+		"format": "{text}",
+		"tooltip": false,
 	},
 	"custom/battery": {
 		"exec": "~/.config/waybar/scripts/waybar-battery.sh",
