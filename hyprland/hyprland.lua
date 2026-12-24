@@ -43,6 +43,13 @@ hl.config({
 	},
 })
 
+-- "Allow and Remember" is forgotten once grim exits, so allow it permanently
+hl.permission({
+	binary = "/usr/(bin|local/bin)/grim",
+	type = "screencopy",
+	mode = "allow",
+})
+
 -------------------
 ---- AUTOSTART ----
 -------------------
