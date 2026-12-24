@@ -21,13 +21,29 @@
           }
         ]
       }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh -c 'rex __internal prompt-submit --agent claude 2>/dev/null || true'",
+            "timeout": 5
+          }
+        ]
+      }
     ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "sh ~/.claude/statusline-command.sh"
   },
   "enabledPlugins": {
     "firebase@firebase": true,
     "pyright-lsp@claude-plugins-official": true,
     "typescript-lsp@claude-plugins-official": true,
-    "lua-lsp@claude-plugins-official": true
+    "lua-lsp@claude-plugins-official": true,
+    "figma@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
     "firebase": {
@@ -77,5 +93,6 @@
       "**Org-specific CLIs**: godot3 (Godot 3.6 engine binary, routine for this project)",
       "no routine under <user>/ prefix qualifiers found"
     ]
-  }
+  },
+  "model": "claude-opus-5-6"
 }

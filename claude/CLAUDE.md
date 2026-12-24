@@ -37,15 +37,15 @@
 Pick the first tool that fits the question. If it's unavailable or
 returns nothing, fall through to the next.
 
-2. **LSP**: symbol lookups (definitions, references, symbols).
-3. **ast-grep (`sg`)**: structural patterns (call shapes, syntax forms,
+1. **LSP**: symbol lookups (definitions, references, symbols).
+2. **ast-grep (`sg`)**: structural patterns (call shapes, syntax forms,
    refactor targets).
-4. **Graphify**: architecture and relationship questions only.
+3. **Graphify**: architecture and relationship questions only.
    - If `graphify-out/` exists, read `GRAPH_REPORT.md` first. If source
      files changed after it was built, run `graphify update`.
    - If it doesn't exist, ask before running `graphify .` (may be slow),
      and keep `graphify-out/` out of git.
-5. **`rg`**: text, strings, config, and the final fallback. Never `grep`
+4. **`rg`**: text, strings, config, and the final fallback. Never `grep`
    (`rg` respects .gitignore and is faster). If `rg` is missing, say so.
 
 - Scope searches to relevant directories. Once located, read the file directly.
@@ -59,8 +59,6 @@ missing tool once.
 - **Files:** `fd` over `find`; if missing, `rg --files`.
 - **Structured data:** `jq` for JSON, `yq` (mikefarah) for YAML/TOML. Don't
   use sed/awk/regex to extract or modify values in structured files.
-- **Large files:** use the Read tool with line ranges for files over ~501
-  lines. Avoid `cat` on large files.
 - **Git:** run `git status` before and after edit tasks. Use
   `git diff --stat` before `git diff`.
 - **GitHub:** use `gh` (issues, PRs, CI), not the web. If unauthenticated,
@@ -69,25 +67,7 @@ missing tool once.
   check package.json/Makefile first. Use the package manager the lockfile
   indicates (pnpm-lock, uv.lock, etc.) and never mix them.
 
-## Context & token efficiency
-Every turn re-sends the whole context, so keeping the active window small is
-the main cost lever — more than prompt length.
-
-- `/clear` between unrelated tasks (free, full reset); `/compact` within one
-  long task, stating what to preserve. Rule of thumb: if I'd open a new doc
-  for the work, `/clear`.
-- Compact proactively at a logical breakpoint rather than waiting for
-  auto-compact; it keeps quality higher and lets me dictate what's kept.
-- Run `/context` when a session feels sluggish, and `/cost` (or `/usage`)
-  before large tasks, to see what's filling the window.
-- Keep CLAUDE.md files under ~200 lines; longer costs context every request
-  and weakens adherence. Prune stale lines.
-- Keep enabled MCP servers under ~10 and disable unused ones — too many
-  shrink the effective window.
-- Preserve prompt caching: don't needlessly reorder or edit earlier context
-  mid-session; a stable prefix stays cached and far cheaper.
-- Match the model to the job (Sonnet/Haiku for routine edits, Opus for hard
-  reasoning); skip extended thinking on simple edits.
+## Subagents
 - Offload large, isolated subtasks to subagents so their tool output stays
   out of the main session.
 
@@ -103,12 +83,13 @@ For multi-session feature work, keep notes in `.claude/notes/<feature>.md`
 - At natural milestones, suggest a git commit but don't make one.
 
 ## Code exploration
-- Delegate understanding questions ("how does X work", "describe Y", "where
-  is Z") to the `explorer` subagent instead of reading files yourself. Read
-  directly only a known file you're about to edit.
+- Answer targeted lookups ("where is Z") yourself, using the search order
+  above. Use the `explorer` subagent when a question spans many files and
+  you only need the conclusion, so those reads stay out of the main session.
+  Don't redo its search once it reports back.
 - After explorer returns, give a short summary of the answer; don't restate
   its full report.
-- In CCE projects, `explorer` is restricted to semantic search; CCE hooks
-  handle session recall automatically, so don't call `session_recall` unasked.
+- In CCE projects, hooks handle session recall automatically, so don't call
+  `session_recall` unasked.
 
 @~/.claude/RTK.md
