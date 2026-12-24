@@ -1,4 +1,4 @@
-/* Wi-Fi popup, using the bar's colours */
+/* Wi-Fi popup, using the bar's colours. Width and x-offset are set in waybar-wifi.sh */
 * {
 	font:             "FiraCode Nerd Font Propo Medium 11";
 	background-color: transparent;
@@ -8,9 +8,7 @@
 window {
 	location:         north east;
 	anchor:           north east;
-	x-offset:         -150px;
 	y-offset:         6px;
-	width:            340px;
 	background-color: #0b1426;
 	border:           1px;
 	border-color:     #152744;
@@ -43,6 +41,7 @@ listview {
 }
 
 element {
+	children:      [ "element-text" ];
 	padding:       7px 10px;
 	border-radius: 7px;
 }

@@ -1,12 +1,29 @@
 #!/usr/bin/env bash
 # waybar-wifi.sh: Wi-Fi picker popup, opened from the bar's network icon
-# Dependencies: iwd (iwctl), systemd (busctl), jq, rofi, notify-send
+# Dependencies: iwd (iwctl), systemd (busctl), jq, rofi, notify-send, hyprctl
 
 theme="${BASH_SOURCE[0]%/*}/../popup_menus/wifi.rasi"
 iwd=net.connman.iwd
 bus() { busctl --system --json=short --timeout=45 "$@" 2>/dev/null; }
 objects() { bus call $iwd / org.freedesktop.DBus.ObjectManager GetManagedObjects; }
 notify() { notify-send -a Wi-Fi -i network-wireless "$@"; }
+
+# Popup width and distance from the right screen edge, also needed by clicked_trash
+width=420
+offset=110
+popup() {
+	rofi -dmenu -theme "${popup_theme:-$theme}" -theme-str "window { width: ${width}px; x-offset: -${offset}px; }" \
+		-me-select-entry "" -me-accept-entry MousePrimary "$@"
+}
+
+# Rofi can't make an icon inside a row clickable, so work out from the mouse
+# position whether the click that just closed the list was on the trash icon
+clicked_trash() {
+	jq -en --argjson c "$(hyprctl cursorpos -j)" --argjson m "$(hyprctl monitors -j)" \
+		--argjson right $((width + offset)) '
+		$m[] | select(.focused) | select($c.y - .y > 90)
+		| $c.x - (.x + .width / .scale - $right) | . >= 10 and . < 37' >/dev/null 2>&1
+}
 
 pgrep -x rofi >/dev/null && exit 0
 
@@ -26,7 +43,8 @@ networks() {
 		--argjson objs "$(objects)" --arg n $iwd.Network '
 		[$order.data[0][] | . as [$path, $signal] | $objs.data[0][$path][$n] | select(.) | {
 			path: $path, signal: ($signal / 100), name: .Name.data, type: .Type.data,
-			connected: .Connected.data, saved: (.KnownNetwork != null)
+			connected: .Connected.data, saved: (.KnownNetwork != null),
+			known: (.KnownNetwork.data // "")
 		}] | sort_by((.connected | not), (.saved | not))[]' 2>/dev/null
 }
 
@@ -40,7 +58,13 @@ add_rows() {
 		| (if .type == "open" then "󰤟 󰤢 󰤥 󰤨" else "󰤡 󰤤 󰤧 󰤪" end | split(" ")[$bars]) as $icon
 		| (if .connected then "connected" elif .saved then "saved"
 		   elif .type == "open" then "open" else "" end) as $state
-		| "\($icon)  \(.name | gsub("[[:cntrl:]]"; " ") | @html)"
+		# Shorten long names so the state after them is never cut off
+		| (if .connected then 20 else 25 end) as $max
+		| (.name | gsub("[[:cntrl:]]"; " ")
+		   | if length > $max then .[:$max - 1] + "…" else . end | @html) as $label
+		# Every row has the trash icon, invisible if not saved, to keep columns aligned
+		| (if .saved then "60%" else "1" end) as $trash
+		| "<span size=\"small\" alpha=\"\($trash)\">󰆴</span>  \($icon)  \($label)"
 		  + (if $state != "" then "  <span size=\"small\" alpha=\"60%\">\($state)</span>" else "" end)
 	' "$list.new"
 	rm -f "$list.new"
@@ -57,11 +81,63 @@ produce() {
 	add_rows
 }
 
+# Asks first: forgetting deletes the saved password (and disconnects if in use)
+forget() {
+	local name=$1 known=$2 connected=$3 label="Forget" choice
+	[[ $connected == true ]] && label="Forget and disconnect"
+	choice=$(popup -markup-rows -format i -p "Forget $name?" \
+		-theme-str 'inputbar { children: [ "prompt" ]; }' <<<"Cancel"$'\n'"<span foreground=\"#ff5555\">󰆴  $label</span>") || return 1
+	[[ $choice == 1 ]] || return 1
+	if bus call $iwd "$known" $iwd.KnownNetwork Forget >/dev/null; then
+		notify "Forgot $name"
+	else
+		notify "Couldn't forget $name"
+	fi
+}
+
+# Theme for the password box that restores the typed text $1. Enter submits the
+# text rather than picking the eye row, so that row isn't drawn as selected.
+password_theme() {
+	local text=${1//\\/\\\\} # escape \ and " for rofi's config
+	cat <<-EOF
+		@import "$(realpath "$theme")"
+		configuration {
+			filter: "${text//\"/\\\"}";
+		}
+		element selected {
+			background-color: transparent;
+		}
+	EOF
+}
+
+# Asks for the password of network $1. Clicking the eye row reopens the box with
+# the text shown or hidden.
+ask_password() {
+	local message typed="" row="󰈈  Show password" hide=(-password) reply
+	message=$(jq -Rr @html <<<"$1")
+	while true; do
+		# The theme goes through a pipe, so the password isn't written to disk.
+		# "permanent" keeps the row visible while typing.
+		reply=$(printf '%s\0permanent\x1ftrue\n' "$row" |
+			popup_theme=<(password_theme "$typed") popup "${hide[@]}" -format 'i f' \
+				-kb-accept-custom Return,KP_Enter -kb-accept-entry Control+j \
+				-p "Password" -mesg "$message") || return 1
+		typed=${reply#* }
+		[[ ${reply%% *} == 0 ]] || break # -1: Enter was pressed
+		if ((${#hide[@]})); then
+			hide=() row="󰈉  Hide password"
+		else
+			hide=(-password) row="󰈈  Show password"
+		fi
+	done
+	printf '%s' "$typed"
+}
+
 exec 3< <(produce)
 producer=$!
 # -no-custom would make rofi wait for the whole scan before opening
-index=$(rofi -dmenu -i -markup-rows -format i -async-pre-read 0 \
-	-p "Wi-Fi" -theme "$theme" <&3) || exit 0
+index=$(popup -i -markup-rows -format i -async-pre-read 0 -p "Wi-Fi" <&3) || exit 0
+clicked_trash && trash=true || trash=false
 exec 3<&-
 ((index >= 0)) || exit 0 # typed text that matches no network
 
@@ -72,16 +148,20 @@ network=$(sed -n "$((index + 1))p" "$list")
 	read -r type
 	read -r connected
 	read -r saved
+	read -r known
 	IFS= read -r name
-} < <(jq -r '.path, .type, .connected, .saved, .name' <<<"$network")
+} < <(jq -r '.path, .type, .connected, .saved, .known, .name' <<<"$network")
 
+if [[ $saved == true && $trash == true ]]; then
+	forget "$name" "$known" "$connected"
+	exit
+fi
 [[ $connected == true ]] && exit 0
 
 if [[ $saved == true || $type == open ]]; then
 	bus call $iwd "$path" $iwd.Network Connect >/dev/null
 elif [[ $type == psk ]]; then
-	password=$(rofi -dmenu -password -l 0 -p "Password" -theme "$theme" \
-		-mesg "$(jq -r '.name | @html' <<<"$network")" </dev/null) || exit 0
+	password=$(ask_password "$name") || exit 0
 	if ((${#password} < 8 || ${#password} > 63)); then
 		notify "Couldn't connect to $name" "Wi-Fi passwords are 8 to 63 characters long."
 		exit 1
