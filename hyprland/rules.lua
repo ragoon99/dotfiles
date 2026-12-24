@@ -60,6 +60,22 @@ hl.window_rule({
 	float = true,
 })
 
+hl.window_rule({
+	name = "steam",
+	match = {
+		class = "^[Ss]team$",
+		title = "^Steam$",
+	},
+	workspace = "5",
+})
+
+hl.window_rule({
+	name = "games_fullscreen",
+	match = { class = "^steam_app_.*$" },
+	fullscreen = true,
+	sync_fullscreen = true,
+})
+
 hl.workspace_rule({ workspace = "1", persistent = true })
 hl.workspace_rule({ workspace = "2", persistent = true })
 hl.workspace_rule({ workspace = "3", persistent = true })
