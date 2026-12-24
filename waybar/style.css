@@ -82,6 +82,9 @@ tooltip label {
 
 #battery.critical:not(.charging) {
     color: @light-red;
+}
+
+#battery.critical:not(.charging):not(.plugged) {
     animation-name: blink;
     animation-duration: 0.5s;
     animation-timing-function: steps(12);
