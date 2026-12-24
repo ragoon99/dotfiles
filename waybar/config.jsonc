@@ -167,6 +167,7 @@
 		"tooltip-format-wifi": "{essid} ({signalStrength}%) ",
 		"tooltip-format-ethernet": "{ifname} ",
 		"tooltip-format-disconnected": "Disconnected",
+		"on-click": "~/.config/waybar/scripts/waybar-wifi.sh",
 		"max-length": 20
 	},
 	"idle_inhibitor": {
