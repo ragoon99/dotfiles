@@ -1,3 +1,8 @@
+vim.bo.tabstop = 2
+vim.bo.softtabstop = 2
+vim.bo.shiftwidth = 2
+vim.bo.expandtab = true
+
 local job_terminal_buf = nil
 local job_terminal_win = nil
 
@@ -16,8 +21,8 @@ local function open_temp_window()
 		true,
 		GetFloatWindowOpts("Temp Job")
 	)
-	vim.wo[job_win].number = false
-	vim.wo[job_win].cursorline = false
+	vim.wo[job_terminal_win].number = false
+	vim.wo[job_terminal_win].cursorline = false
 end
 
 local function compile_c(filename)
