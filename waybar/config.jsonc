@@ -30,7 +30,7 @@
 				"shutdown": "systemctl poweroff",
 				"reboot": "reboot",
 				"suspend": "systemctl suspend",
-				"hibernate": "systemctl hibernate",
+				"lock": "loginctl lock-session",
 			},
 	},
 	"group/audio": {
@@ -79,7 +79,7 @@
 		"format": "{title}",
 		"icon": true,
 		"icon-size": 16,
-		"max-length": 20,
+		"max-length": 50,
 		"separate-outputs": true,
 	},
 	"mpris": {
@@ -155,12 +155,11 @@
 		"tooltip-format": "{icon} {percent}%"
 	},
 	"network": {
-		"interface": "wlan0",
 		"format": "{ifname}",
 		"format-wifi": " ",
-		"format-ethernet": "{ipaddr}/{cidr} 󰊗",
-		"format-disconnected": "", //An empty format will hide the module.
-		"tooltip-format": "{ifname} via {gwaddr} 󰊗",
+		"format-ethernet": "{ipaddr}/{cidr} 󰈀",
+		"format-disconnected": "󰖪 ",
+		"tooltip-format": "{ifname} via {gwaddr} 󰈀",
 		"tooltip-format-wifi": "{essid} ({signalStrength}%) ",
 		"tooltip-format-ethernet": "{ifname} ",
 		"tooltip-format-disconnected": "Disconnected",
@@ -204,8 +203,6 @@
 		},
 		"actions":  {
 			"on-click-right": "mode",
-			"on-scroll-up": "tz_up",
-			"on-scroll-down": "tz_down",
 			"on-scroll-up": "shift_up",
 			"on-scroll-down": "shift_down"
 		}

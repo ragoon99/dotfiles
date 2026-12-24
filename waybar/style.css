@@ -75,7 +75,10 @@ tooltip label {
     color: @star-white;
 }
 
-#battery.warning:not(.charging),
+#battery.warning:not(.charging) {
+    color: @flower-gold;
+}
+
 #battery.critical:not(.charging) {
     color: @light-red;
     animation-name: blink;
@@ -131,11 +134,6 @@ tooltip label {
     background: @grass-mid;
 }
 
-#clock.date { font-size: 14px; }
-#clock.date:not(:first-child) { margin-left: 10px; }
-#clock.time { font-size: 12px; }
-#clock.time:not(:first-child) { margin-left: 10px; }
-
 #custom-sysinfo {
     font-size: 12px;
     padding: 0 10px;
@@ -148,13 +146,6 @@ tooltip label {
 #custom-sysinfo.critical {
     border-bottom: 2px solid #ff5555;
     animation: blink 1s linear infinite;
-}
-
-#group-power {
-	padding: 0 10px;
-	border-radius: 8;
-	background: @sky-midnight;
-	color: @star-white;
 }
 
 @keyframes blink {

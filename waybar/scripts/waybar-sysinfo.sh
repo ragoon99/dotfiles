@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # waybar-sysinfo.sh — custom Waybar module
-# Outputs JSON with: per-core CPU usage, RAM usage, CPU temperature, WiFi speeds
+# Outputs JSON with: per-core CPU usage, RAM usage, CPU temperature, network speeds
 # Usage in waybar config: "exec": "/path/to/waybar-sysinfo.sh"
 #                         "interval": 2
-# Dependencies: bash, awk, coreutils, lm_sensors (for temp), jq (for JSON safety)
+# Dependencies: bash, awk, coreutils, lm_sensors (for temp), iproute2, jq
 
 # ── helpers ─────────────────────────────────────────────────────────────────
 
@@ -82,9 +82,25 @@ get_temp() {
 	echo "N/A"
 }
 
-# Returns WiFi speeds in KiB/s
-get_wifi_speeds() {
-	local iface="${WIFI_IFACE:-wlan0}"
+# Interface carrying the preferred default route (empty when offline)
+default_iface() {
+	ip -j route show default 2>/dev/null |
+		jq -r 'sort_by(.metric // 0)[0].dev // empty'
+}
+
+# Formats a KiB/s value at constant width so the bar doesn't shift
+format_speed() {
+	if (($1 >= 1024)); then
+		awk -v k="$1" 'BEGIN { printf "%5.1f MiB/s", k / 1024 }'
+	else
+		printf '%5d KiB/s' "$1"
+	fi
+}
+
+# Returns network speeds in KiB/s
+get_net_speeds() {
+	local iface
+	iface="${NET_IFACE:-$(default_iface)}"
 	local rx_path="/sys/class/net/${iface}/statistics/rx_bytes"
 	local tx_path="/sys/class/net/${iface}/statistics/tx_bytes"
 
@@ -137,18 +153,20 @@ temp_color() {
 
 # ── Gather data ──────────────────────────────────────────────────────────────
 
-# Run cpu sampling and wifi sampling concurrently to cut wall time.
-# cpu_usage_file and wifi_file are temp files for subprocess output.
+# Run cpu sampling and network sampling concurrently to cut wall time.
+# cpu_tmp and net_tmp are temp files for subprocess output.
 cpu_tmp=$(mktemp)
-wifi_tmp=$(mktemp)
-trap 'rm -f "$cpu_tmp" "$wifi_tmp"' EXIT
+net_tmp=$(mktemp)
+trap 'rm -f "$cpu_tmp" "$net_tmp"' EXIT
 
 get_cpu_usage >"$cpu_tmp" &
-get_wifi_speeds >"$wifi_tmp" &
+get_net_speeds >"$net_tmp" &
 wait
 
 read -ra core_pcts <"$cpu_tmp"
-read -r wifi_dl wifi_ul <"$wifi_tmp"
+read -r net_dl net_ul <"$net_tmp"
+net_dl=$(format_speed "$net_dl")
+net_ul=$(format_speed "$net_ul")
 
 read -r ram_used ram_total <<<"$(get_ram)"
 temp=$(get_temp)
@@ -199,21 +217,22 @@ temp_int=0
 
 # ── Compose Waybar JSON output ───────────────────────────────────────────────
 
-# FIX #2: label now says KiB/s to match the actual math
+# Padded values are forced to monospace; otherwise a proportional fallback font
+# would still shift the bar.
 text="\
 󰍛 ${core_bar_text} \
-󰘚 <span foreground='${ram_col}'>${ram_used}/${ram_total}G</span> \
+󰘚 <span font_family='monospace' foreground='${ram_col}'>$(printf '%4.1f' "$ram_used")/${ram_total}G</span> \
 󱃃 <span foreground='${temp_col}'>${temp_display}</span> \
-󰇚 <span foreground='#447a27'>${wifi_dl} KiB/s</span> \
-󰕒 <span foreground='#447a27'>${wifi_ul} KiB/s</span> \
+󰇚 <span font_family='monospace' foreground='#447a27'>${net_dl}</span> \
+󰕒 <span font_family='monospace' foreground='#447a27'>${net_ul}</span> \
 "
 
 tooltip_header="<b>System Monitor</b>\n\n"
 tooltip_cpu="<b> CPU — ${num_cores} cores</b>\n${core_lines}\n"
 tooltip_ram="<b> RAM</b>\n<span foreground='${ram_col}'>${ram_used} GiB used / ${ram_total} GiB total  (${ram_pct}%)</span>\n\n"
 tooltip_temp="<b>󰔄 Temperature</b>\n<span foreground='${temp_col}'>${temp_display}</span>\n\n"
-tooltip_wifi="<b>󰇚 WiFi</b>\n<span>${wifi_dl} KiB/s ↓ ${wifi_ul} KiB/s</span>"
-tooltip="${tooltip_header}${tooltip_cpu}${tooltip_ram}${tooltip_temp}${tooltip_wifi}"
+tooltip_net="<b>󰇚 Network</b>\n<span>↓ ${net_dl}  ↑ ${net_ul}</span>"
+tooltip="${tooltip_header}${tooltip_cpu}${tooltip_ram}${tooltip_temp}${tooltip_net}"
 
 # Determine overall class for CSS theming
 # FIX #5: use $temp_int so numeric comparison is always safe
