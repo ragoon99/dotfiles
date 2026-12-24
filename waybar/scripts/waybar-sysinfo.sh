@@ -88,13 +88,16 @@ default_iface() {
 		jq -r 'sort_by(.metric // 0)[0].dev // empty'
 }
 
-# Formats a KiB/s value at constant width so the bar doesn't shift
+# Formats a KiB/s value compactly (0K, 1.2M, 117M). Padded on the right to 4
+# characters so the bar doesn't shift and the number stays next to its icon.
 format_speed() {
-	if (($1 >= 1024)); then
-		awk -v k="$1" 'BEGIN { printf "%5.1f MiB/s", k / 1024 }'
-	else
-		printf '%5d KiB/s' "$1"
-	fi
+	awk -v k="$1" 'BEGIN {
+		m = k / 1024
+		if (k < 1000)      s = k "K"
+		else if (m < 9.95) s = sprintf("%.1fM", m)
+		else               s = sprintf("%.0fM", m)
+		printf "%-4s", s
+	}'
 }
 
 # Returns network speeds in KiB/s
@@ -129,7 +132,7 @@ pct_color() {
 	elif ((pct >= 40)); then
 		echo "#f1fa8c"
 	else
-		echo "#447a27"
+		echo "#8fce6a"
 	fi
 }
 
@@ -147,7 +150,7 @@ temp_color() {
 	elif ((t >= 60)); then
 		echo "#f1fa8c"
 	else
-		echo "#447a27"
+		echo "#8fce6a"
 	fi
 }
 
@@ -165,8 +168,8 @@ wait
 
 read -ra core_pcts <"$cpu_tmp"
 read -r net_dl net_ul <"$net_tmp"
-net_dl=$(format_speed "$net_dl")
-net_ul=$(format_speed "$net_ul")
+net_dl_short=$(format_speed "$net_dl")
+net_ul_short=$(format_speed "$net_ul")
 
 read -r ram_used ram_total <<<"$(get_ram)"
 temp=$(get_temp)
@@ -217,21 +220,21 @@ temp_int=0
 
 # ── Compose Waybar JSON output ───────────────────────────────────────────────
 
-# Padded values are forced to monospace; otherwise a proportional fallback font
-# would still shift the bar.
+ram_text=$(printf '%-10s' "${ram_used}/${ram_total}G")
+
 text="\
 󰍛 ${core_bar_text} \
-󰘚 <span font_family='monospace' foreground='${ram_col}'>$(printf '%4.1f' "$ram_used")/${ram_total}G</span> \
+󰘚 <span foreground='${ram_col}'>${ram_text}</span> \
 󱃃 <span foreground='${temp_col}'>${temp_display}</span> \
-󰇚 <span font_family='monospace' foreground='#447a27'>${net_dl}</span> \
-󰕒 <span font_family='monospace' foreground='#447a27'>${net_ul}</span> \
+󰇚 <span foreground='#8fce6a'>${net_dl_short}</span> \
+󰕒 <span foreground='#8fce6a'>${net_ul_short}</span> \
 "
 
 tooltip_header="<b>System Monitor</b>\n\n"
 tooltip_cpu="<b> CPU — ${num_cores} cores</b>\n${core_lines}\n"
 tooltip_ram="<b> RAM</b>\n<span foreground='${ram_col}'>${ram_used} GiB used / ${ram_total} GiB total  (${ram_pct}%)</span>\n\n"
 tooltip_temp="<b>󰔄 Temperature</b>\n<span foreground='${temp_col}'>${temp_display}</span>\n\n"
-tooltip_net="<b>󰇚 Network</b>\n<span>↓ ${net_dl}  ↑ ${net_ul}</span>"
+tooltip_net="<b>󰇚 Network</b>\n<span>↓ ${net_dl} KiB/s  ↑ ${net_ul} KiB/s</span>"
 tooltip="${tooltip_header}${tooltip_cpu}${tooltip_ram}${tooltip_temp}${tooltip_net}"
 
 # Determine overall class for CSS theming
