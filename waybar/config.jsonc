@@ -27,7 +27,7 @@
 			"menu": "on-click",
 			"menu-file": "~/.config/waybar/popup_menus/power_menu.xml",
 			"menu-actions": {
-				"shutdown": "shutdown",
+				"shutdown": "systemctl poweroff",
 				"reboot": "reboot",
 				"suspend": "systemctl suspend",
 				"hibernate": "systemctl hibernate",
@@ -119,7 +119,7 @@
 	},
 	"pulseaudio/slider": {
 		"min": 0,
-		"max": 100,
+		"max": 30,
 		"orientation": "horizontal"
 	},
 	"pulseaudio": {
@@ -137,6 +137,7 @@
 			"default": [" ", " "]
 		},
 		"scroll-step": 1,
+		"max-volume": 30,
 		"on-click": "pavucontrol",
 		"ignored-sinks": ["Easy Effects Sink"]
 	},
