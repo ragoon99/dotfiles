@@ -51,7 +51,7 @@
 			"group/audio",
 			"backlight",
 			"network",
-			"battery"
+			"custom/battery"
 		]
 	},
 	"hyprland/workspaces": {
@@ -165,25 +165,13 @@
 		"tooltip-format-disconnected": "Disconnected",
 		"max-length": 20
 	},
-    "battery": {
-		"bat": "BAT0",
-		"adapter": "AC0",
-		"states": {
-			"good": 95,
-			"warning": 30,
-			"critical": 15
-		},
-		"format": " {icon} ",
-		"format-charging": "󱐋 {icon}",
-		"format-plugged": " {icon}",
-		"format-full": "󰁹  ",
-		"format-alt": "{icon} {time}",
-		"format-icons": {
-				"default": ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"],
-				"charging": ["󰢟", "󰢜", "󰂆", "󰂇", "󰂈", "󰢝", "󰂉", "󰢞", "󰂊", "󰂋", "󰂅"]
-		},
+	"custom/battery": {
+		"exec": "~/.config/waybar/scripts/waybar-battery.sh",
+		"interval": 5,
+		"return-type": "json",
+		"format": "{text}",
+		"format-alt": "{text} {alt}",
 		"tooltip": true,
-		"tooltip-format": "Power Draw: {power}W\nHealth: {health}%",
 	},
 	"clock": {
 		"format": "{:%H:%M}  ",

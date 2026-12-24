@@ -43,7 +43,7 @@ tooltip label {
 	padding: 2px 8px;
 }
 
-#backlight, #audio, #network, #battery {
+#backlight, #audio, #network, #custom-battery {
 	padding: 0 5px;
 }
 
@@ -68,23 +68,24 @@ tooltip label {
 	animation-direction: alternate;
 }
 
-#battery.charging {
+#custom-battery.charging {
     color: @grass-light;
 }
 
-#battery:not(.charging) {
+#custom-battery:not(.charging) {
     color: @star-white;
 }
 
-#battery.warning:not(.charging) {
+#custom-battery.warning:not(.charging):not(.faulty) {
     color: @flower-gold;
 }
 
-#battery.critical:not(.charging) {
+#custom-battery.faulty,
+#custom-battery.critical:not(.charging) {
     color: @light-red;
 }
 
-#battery.critical:not(.charging):not(.plugged) {
+#custom-battery.critical:not(.charging):not(.plugged) {
     animation-name: blink;
     animation-duration: 0.5s;
     animation-timing-function: steps(12);
