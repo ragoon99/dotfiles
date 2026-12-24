@@ -111,4 +111,4 @@ For multi-session feature work, keep notes in `.claude/notes/<feature>.md`
 - In CCE projects, `explorer` is restricted to semantic search; CCE hooks
   handle session recall automatically, so don't call `session_recall` unasked.
 
-@RTK.md
+@~/.claude/RTK.md
