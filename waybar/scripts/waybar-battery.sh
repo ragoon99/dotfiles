@@ -67,7 +67,7 @@ fi
 case "$state" in
 charging) text="󱐋 $icon" ;;
 plugged) text=" $icon" ;;
-*) text=" $icon " ;;
+*) text="$icon" ;;
 esac
 
 # Time left, shown on click; falls back to the percentage

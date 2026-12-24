@@ -225,7 +225,7 @@ ram_text=$(printf '%-10s' "${ram_used}/${ram_total}G")
 text="\
 󰍛 ${core_bar_text} \
 󰘚 <span foreground='${ram_col}'>${ram_text}</span> \
-󱃃 <span foreground='${temp_col}'>${temp_display}</span> \
+󱃃 <span foreground='${temp_col}'>${temp_display}</span>  \
 󰇚 <span foreground='#8fce6a'>${net_dl_short}</span> \
 󰕒 <span foreground='#8fce6a'>${net_ul_short}</span> \
 "
