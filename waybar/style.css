@@ -6,6 +6,7 @@
 @define-color flower-gold  #a28919;
 @define-color pepe-blue    #1d72b8;
 @define-color yoga-mat     #34477c;
+@define-color light-red    #ff5555;
 
 *{
     font-family: "0xProto Nerd Font";
@@ -67,18 +68,16 @@ tooltip label {
 }
 
 #battery.charging {
-    color: white;
-    background-color: @grass-mid;
+    color: @grass-light;
 }
 
 #battery:not(.charging) {
-    color: @star-light;
-    background-color: @sky-midnight;
+    color: @star-white;
 }
 
-#battery.warning:not(.charging) {
-    background: #f53c3c;
-    color: white;
+#battery.warning:not(.charging),
+#battery.critical:not(.charging) {
+    color: @light-red;
     animation-name: blink;
     animation-duration: 0.5s;
     animation-timing-function: steps(12);
@@ -86,18 +85,24 @@ tooltip label {
     animation-direction: alternate;
 }
 
+#mpris {
+    padding: 0 10px;
+    border-radius: 8;
+	font-size: 12px;
+}
+
 #mpris.playing {
-    color: @star-light;
+    color: @star-white;
     background-color: @grass-light;
 }
 
 #mpris.paused {
-    color: @star-light;
+    color: @star-white;
     background-color: @flower-gold;
 }
 
 #mpris.stopped {
-    color: @star-light;
+    color: @star-white;
     background-color: @sky-midnight;
 }
 
