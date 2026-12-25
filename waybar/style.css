@@ -147,6 +147,33 @@ window#waybar.empty #window {
     background-color: @sky-midnight;
 }
 
+/* Volume slider, opens when hovering the audio icon */
+#pulseaudio-slider {
+	padding: 0 10px 0 4px;
+}
+
+#pulseaudio-slider slider {
+	min-height: 0;
+	min-width: 0;
+	opacity: 0;
+	background-image: none;
+	box-shadow: none;
+}
+
+#pulseaudio-slider trough {
+	min-height: 10px;
+	min-width: 80px;
+	border-radius: 5px;
+	background-color: @sky-navy;
+}
+
+#pulseaudio-slider highlight {
+	min-width: 10px;
+	border-radius: 5px;
+	background-image: none;
+	background-color: @grass-light;
+}
+
 /* Speeds end in padding spaces, so the right side needs less */
 #custom-sysinfo {
     font-size: 13px;

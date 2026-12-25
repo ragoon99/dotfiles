@@ -27,11 +27,22 @@
 		"tooltip": false,
 		"on-click": "~/.config/waybar/panel/panel.py",
 	},
+	"group/audio": {
+		"orientation": "inherit",
+		"drawer": {
+			"transition-duration": 300,
+			"transition-left-to-right": true,
+		},
+		"modules": [
+			"pulseaudio",
+			"pulseaudio/slider",
+		]
+	},
 	"group/system": {
 		"orientation": "horizontal",
 		"modules": [
 			"custom/updates",
-			"pulseaudio",
+			"group/audio",
 			"network",
 			"custom/battery"
 		]
@@ -98,6 +109,11 @@
 		"return-type": "json",
 		"format": "{}",
 		"tooltip": true,
+	},
+	"pulseaudio/slider": {
+		"min": 0,
+		"max": 30,
+		"orientation": "horizontal",
 	},
 	"pulseaudio": {
 		"format": "{icon}",
