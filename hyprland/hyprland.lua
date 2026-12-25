@@ -50,6 +50,12 @@ hl.permission({
 	mode = "allow",
 })
 
+hl.permission({
+	binary = "/usr/(bin|local/bin)/hyprlock",
+	type = "screencopy",
+	mode = "allow",
+})
+
 -------------------
 ---- AUTOSTART ----
 -------------------
