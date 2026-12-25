@@ -121,8 +121,8 @@
 		"format-muted": "",
 		"format-icons": {
 			"headphone": "",
-			"hands-free": "",
-			"headset": "",
+			"hands-free": "󰋎",
+			"headset": "󰋎",
 			"phone": "",
 			"phone-muted": "",
 			"portable": "",
@@ -172,7 +172,7 @@
 	},
 	"clock": {
 		"format": "{:%H:%M} ",
-		"format-alt": "{:%A, %B %d, %Y (%R)}  ",
+		"format-alt": "{:%A, %B %d, %Y (%R)} ",
 		"tooltip-format": "<tt><small>{calendar}</small></tt>",
 		"calendar": {
 			"mode"          : "month",
