@@ -32,6 +32,11 @@
 	border-radius: 42px;
 }
 
+.big {
+	font-size: 34px;
+	font-weight: 600;
+}
+
 #name {
 	font-size: 16px;
 	font-weight: 600;
@@ -57,7 +62,7 @@ button.tile label {
 	font-size: 17px;
 }
 
-button.tile.danger label, #panel button.tile.text label {
+button.tile.danger label {
 	font-size: 14px;
 }
 
@@ -65,7 +70,7 @@ button.tile.power {
 	padding: 4px 12px;
 }
 
-button.tile:hover, button.folder:hover {
+button.tile:hover {
 	background-color: @yoga-mat;
 }
 
@@ -78,18 +83,9 @@ button.tile.on:hover {
 	background-color: @grass-light;
 }
 
-button.tile.recording, button.tile.danger {
+button.tile.danger {
 	background-color: @light-red;
 	color: @sky-midnight;
-}
-
-button.folder {
-	border-radius: 7px;
-	padding: 6px 8px;
-}
-
-button.folder label {
-	font-family: "FiraCode Nerd Font Propo";
 }
 
 .value {

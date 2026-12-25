@@ -34,7 +34,7 @@ tooltip label {
 
 /* Every block on the bar shares one pill shape */
 #workspaces, #mpris, #window, #tray, #custom-sysinfo,
-#system, #custom-nepalidate, #clock, #custom-panel {
+#system, #clock, #custom-panel {
 	background-color: @sky-midnight;
 	color: @star-white;
 	border-radius: 10px;

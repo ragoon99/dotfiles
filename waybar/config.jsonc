@@ -18,7 +18,6 @@
 		"tray",
 		"custom/sysinfo",
 		"group/system",
-		"custom/nepalidate",
 		"clock",
 		"custom/panel",
     ],
@@ -154,13 +153,6 @@
 		"format": "{text}",
 		"tooltip": true,
 		"on-click": "ghostty -e sh -c 'sudo pacman -Syu; pkill -RTMIN+8 -x waybar; printf \"\\nPress Enter to close\"; read -r _'",
-	},
-	"custom/nepalidate": {
-		"exec": "~/.config/waybar/scripts/waybar-nepalidate.sh",
-		"interval": 60,
-		"return-type": "json",
-		"format": "{text}",
-		"tooltip": false,
 	},
 	"custom/battery": {
 		"exec": "~/.config/waybar/scripts/waybar-battery.sh",

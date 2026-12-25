@@ -1,8 +1,7 @@
 #!/usr/bin/python3
 """Control panel opened from Waybar. Running it again closes it.
 
-Dependencies: python-gobject, gtk-layer-shell, wpctl, brightnessctl, mako,
-systemd, wf-recorder, grim, slurp, swappy
+Dependencies: python-gobject, gtk-layer-shell, wpctl, brightnessctl, mako, systemd
 """
 # The shebang is absolute because pyenv's python doesn't have python-gobject
 
@@ -33,34 +32,9 @@ SCRIPTS = HERE.parent / "scripts"
 HOME = Path.home()
 WIDTH = 350
 
-BROWSER = "chromium"
-TERMINAL = "ghostty"
-SEARCH = "rofi -show combi"
 VOLUME_LIMIT = 30  # same limit as the volume keys
-CALCULATOR = "rofi -show calc -modi calc -no-show-match -no-sort"
-SCREENSHOT = 'grim -g "$(slurp)" - | swappy -f -'
 LOG_OUT = "command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"
-FOLDERS = [
-    ("󰉍", "Downloads", HOME / "Downloads"),
-    ("󱧶", "Documents", HOME / "Documents"),
-    ("󱧺", "Videos", HOME / "Videos"),
-    ("󰉏", "Pictures", HOME / "Pictures"),
-    ("󱁿", "Dotfiles", HOME / "dotfiles"),
-    ("󱂵", "Home", HOME),
-]
 KEEP_AWAKE = "panel-keep-awake"
-RECORDING = "panel-recording"
-# The unit's description holds the file name. Very short recordings can end up
-# empty, because wf-recorder needs a few seconds to start.
-STOP_RECORDING = f"""
-file=$(systemctl --user show -P Description {RECORDING})
-systemctl --user stop {RECORDING}
-if [ -s "$file" ]; then
-	notify-send "Recording saved" "$file"
-else
-	notify-send "Nothing was recorded" "The recording was stopped before it got going."
-fi
-"""
 
 
 def run(*cmd):
@@ -84,14 +58,10 @@ def spawn(command):
     )
 
 
-# Keep-awake and recording run as user services, so they survive the panel
-# closing and their state can be read back the next time it opens.
+# Keep-awake runs as a user service, so it survives the panel closing and its
+# state can be read back the next time it opens.
 def unit_active(unit):
     return run("systemctl", "--user", "is-active", "-q", unit)[0]
-
-
-def start_unit(unit, *cmd, options=()):
-    run("systemd-run", "--user", "-q", "--collect", f"--unit={unit}", *options, *cmd)
 
 
 def wifi_state():
@@ -125,17 +95,12 @@ def tailscale_state():
         return False, "Tailscale: unknown"
 
 
-def recording_state():
-    on = unit_active(RECORDING)
-    return on, "Stop recording" if on else "Record the screen"
-
-
 def toggle_keep_awake():
     if unit_active(KEEP_AWAKE):
         run("systemctl", "--user", "stop", KEEP_AWAKE)
     else:
-        start_unit(
-            KEEP_AWAKE,
+        run(
+            "systemd-run", "--user", "-q", "--collect", f"--unit={KEEP_AWAKE}",
             "systemd-inhibit", "--what=idle", "--who=Panel", "--why=Keep awake", "sleep", "infinity",
         )
 
@@ -306,11 +271,10 @@ class Panel(Gtk.Application):
         content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, name="panel")
         content.set_size_request(WIDTH, -1)
         for section in (
+            self.clock(),
             self.profile_and_power(),
-            self.shortcuts(),
             self.toggle_row(),
             self.slider_rows(),
-            self.folders(),
             self.meters(),
         ):
             content.pack_start(section, False, False, 0)
@@ -336,6 +300,45 @@ class Panel(Gtk.Application):
         """Closes the panel and starts a command, optionally once it is gone."""
         spawn(f"sleep {delay}; {command}" if delay else command)
         self.quit()
+
+    # Date and time
+
+    def clock(self):
+        def column(xalign, *names):
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, valign=Gtk.Align.CENTER)
+            labels = [add_class(Gtk.Label(xalign=xalign), name) for name in names]
+            for label in labels:
+                box.add(label)
+            return box, *labels
+
+        left, self.time, self.date = column(0, "big", "date")
+        right, self.nepali_day, self.nepali_month = column(1, "big", "date")
+        row = Gtk.Box()
+        row.pack_start(left, True, True, 0)
+        row.pack_end(right, False, False, 0)
+        self.update_clock()
+        self.update_nepali_date()
+        GLib.timeout_add_seconds(1, self.update_clock)
+        GLib.timeout_add_seconds(60, self.update_nepali_date)
+        return card(row)
+
+    def update_clock(self):
+        self.time.set_text(time.strftime("%H:%M"))
+        self.date.set_text(time.strftime("%A, %B %-d, %Y"))
+        return True
+
+    def update_nepali_date(self):
+        def read():
+            # Prints "year month day", or nothing while the date is unavailable
+            try:
+                year, month, day = json.loads(run(str(SCRIPTS / "waybar-nepalidate.sh"))[1])["text"].split()
+            except (ValueError, KeyError):
+                year = month = day = ""
+            GLib.idle_add(self.nepali_day.set_text, day)
+            GLib.idle_add(self.nepali_month.set_text, f"{month} {year}")
+
+        self.workers.submit(read)
+        return True
 
     # Profile and power
 
@@ -391,46 +394,6 @@ class Panel(Gtk.Application):
         self.confirm.set_label(label)
         self.stack.set_visible_child_name("confirm")
 
-    # Shortcuts
-
-    def shortcuts(self):
-        self.record = self.button("󰑊", "Record the screen", self.toggle_recording)
-        groups = (
-            (
-                self.button("󰊯", "Browser", lambda: self.launch(BROWSER)),
-                self.button("󰆍", "Terminal", lambda: self.launch(TERMINAL)),
-                self.button("󰍉", "Search", lambda: self.launch(SEARCH, 0.2)),
-                self.button("󰕾", "Volume settings", lambda: self.launch("pavucontrol")),
-            ),
-            (
-                self.button("󰄀", "Screenshot", lambda: self.launch(SCREENSHOT, 0.4)),
-                self.record,
-                self.button("󰌾", "Lock", lambda: self.launch("loginctl lock-session")),
-                self.button("󰃬", "Calculator", lambda: self.launch(CALCULATOR, 0.2)),
-            ),
-        )
-        row = Gtk.Box(spacing=8, homogeneous=True)
-        for group in groups:
-            grid = Gtk.Grid(row_spacing=8, column_spacing=8, column_homogeneous=True)
-            for i, button in enumerate(group):
-                button.set_hexpand(True)
-                grid.attach(button, i % 2, i // 2, 1, 1)
-            row.add(card(grid))
-        self.toggles.append((self.record, None, None, recording_state, "recording"))
-        return row
-
-    def toggle_recording(self):
-        if unit_active(RECORDING):
-            self.launch(STOP_RECORDING)
-            return
-        file = HOME / "Videos" / time.strftime("recording-%Y%m%d-%H%M%S.mp4")
-        # Interrupt instead of terminate, so wf-recorder finishes the file
-        start_unit(
-            RECORDING, "wf-recorder", "-f", str(file),
-            options=(f"--description={file}", "--property=KillSignal=SIGINT", "--setenv=WAYLAND_DISPLAY"),
-        )
-        self.quit()
-
     # Toggles
 
     def toggle_row(self):
@@ -447,7 +410,7 @@ class Panel(Gtk.Application):
         ):
             button = self.button(icon_off, "", lambda a=action: self.toggle(a))
             row.add(button)
-            self.toggles.append((button, icon_on, icon_off, state, "on"))
+            self.toggles.append((button, icon_on, icon_off, state))
         # Wi-Fi opens the network list instead of toggling
         self.wifi = row.get_children()[0]
         self.wifi.connect("clicked", lambda *_: self.launch(str(SCRIPTS / "waybar-wifi.sh"), 0.2))
@@ -466,14 +429,13 @@ class Panel(Gtk.Application):
             self.workers.submit(self.read_toggle, *toggle)
         return True
 
-    def read_toggle(self, button, icon_on, icon_off, state, css_class):
+    def read_toggle(self, button, icon_on, icon_off, state):
         on, tooltip = state()
 
         def show():
-            if icon_on:
-                button.set_label(icon_on if on else icon_off)
+            button.set_label(icon_on if on else icon_off)
             button.set_tooltip_text(tooltip)
-            set_class(button, css_class, on)
+            set_class(button, "on", on)
 
         GLib.idle_add(show)
 
@@ -494,19 +456,6 @@ class Panel(Gtk.Application):
         for slider in self.sliders:
             self.workers.submit(slider.sync)
         return True
-
-    # Folders
-
-    def folders(self):
-        grid = Gtk.Grid(row_spacing=2, column_spacing=8, column_homogeneous=True)
-        for i, (icon, name, path) in enumerate(FOLDERS):
-            button = add_class(Gtk.Button(hexpand=True), "folder")
-            label = Gtk.Label(xalign=0)
-            label.set_text(f"{icon}  {name}")
-            button.add(label)
-            button.connect("clicked", lambda *_, p=path: self.launch(f"xdg-open '{p}'"))
-            grid.attach(button, i % 2, i // 2, 1, 1)
-        return card(grid)
 
     # Meters
 
