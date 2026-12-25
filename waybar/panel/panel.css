@@ -1,0 +1,124 @@
+/* Control panel. The colours come from the bar's stylesheet. */
+@import "../style.css";
+
+#panel-window {
+	background: transparent;
+}
+
+#panel {
+	background-color: @sky-midnight;
+	color: @star-white;
+	border: 1px solid @sky-navy;
+	border-radius: 14px;
+	padding: 10px;
+	margin: 6px 8px;
+	font-size: 14px;
+}
+
+.card {
+	background-color: alpha(@sky-navy, 0.5);
+	border-radius: 10px;
+	padding: 12px;
+}
+
+#avatar {
+	background-size: contain;
+	background-position: center;
+	background-repeat: no-repeat;
+}
+
+#avatar.photo {
+	background-size: cover;
+	border-radius: 42px;
+}
+
+#name {
+	font-size: 16px;
+	font-weight: 600;
+}
+
+button {
+	background-image: none;
+	background-color: transparent;
+	box-shadow: none;
+	text-shadow: none;
+	color: @star-white;
+	transition: background-color 0.15s ease;
+}
+
+button.tile {
+	background-color: @sky-navy;
+	border-radius: 8px;
+	padding: 8px;
+}
+
+button.tile label {
+	font-family: "FiraCode Nerd Font Propo";
+	font-size: 17px;
+}
+
+button.tile.danger label, #panel button.tile.text label {
+	font-size: 14px;
+}
+
+button.tile.power {
+	padding: 4px 12px;
+}
+
+button.tile:hover, button.folder:hover {
+	background-color: @yoga-mat;
+}
+
+button.tile.on {
+	background-color: @grass-mid;
+	color: #D4F2DB;
+}
+
+button.tile.on:hover {
+	background-color: @grass-light;
+}
+
+button.tile.recording, button.tile.danger {
+	background-color: @light-red;
+	color: @sky-midnight;
+}
+
+button.folder {
+	border-radius: 7px;
+	padding: 6px 8px;
+}
+
+button.folder label {
+	font-family: "FiraCode Nerd Font Propo";
+}
+
+.value {
+	font-size: 12px;
+}
+
+progressbar trough, scale trough {
+	background-color: @sky-navy;
+	border-radius: 5px;
+	min-height: 10px;
+}
+
+progressbar progress, scale highlight {
+	background-image: none;
+	background-color: @grass-light;
+	border-radius: 5px;
+	min-height: 10px;
+}
+
+scale {
+	padding: 0;
+}
+
+scale slider {
+	background-image: none;
+	background-color: @star-white;
+	border-radius: 8px;
+	min-width: 16px;
+	min-height: 16px;
+	margin: -3px 0;
+	box-shadow: none;
+}

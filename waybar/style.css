@@ -34,7 +34,7 @@ tooltip label {
 
 /* Every block on the bar shares one pill shape */
 #workspaces, #mpris, #window, #tray, #custom-sysinfo,
-#system, #custom-nepalidate, #clock, #custom-power {
+#system, #custom-nepalidate, #clock, #custom-panel {
 	background-color: @sky-midnight;
 	color: @star-white;
 	border-radius: 10px;
@@ -54,8 +54,7 @@ window#waybar.empty #window {
 	padding: 0 6px;
 }
 
-#backlight, #pulseaudio, #network, #custom-battery,
-#custom-updates, #idle_inhibitor, #custom-tailscale {
+#pulseaudio, #network, #custom-battery, #custom-updates {
 	padding: 0 8px;
 }
 
@@ -68,13 +67,8 @@ window#waybar.empty #window {
 	padding-right: 16px;
 }
 
-#idle_inhibitor.activated,
 #custom-updates.error {
 	color: @flower-gold;
-}
-
-#custom-tailscale.disconnected {
-	opacity: 0.4;
 }
 
 #workspaces button {
@@ -153,31 +147,6 @@ window#waybar.empty #window {
     background-color: @sky-midnight;
 }
 
-#pulseaudio-slider {
-    padding: 0;
-    margin: 0;
-}
-
-#pulseaudio-slider slider {
-    min-height: 0px;
-    min-width: 0px;
-    opacity: 0;
-    background-image: none;
-    border: none;
-    box-shadow: none;
-}
-#pulseaudio-slider trough {
-    min-height: 10px;
-    min-width: 80px;
-    border-radius: 5px;
-    background: black;
-}
-#pulseaudio-slider highlight {
-    min-width: 10px;
-    border-radius: 5px;
-    background: @grass-mid;
-}
-
 /* Speeds end in padding spaces, so the right side needs less */
 #custom-sysinfo {
     font-size: 13px;
@@ -194,7 +163,7 @@ window#waybar.empty #window {
     }
 }
 
-#custom-power:hover {
+#custom-panel:hover {
 	background-color: @sky-navy;
 }
 

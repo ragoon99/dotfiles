@@ -20,41 +20,19 @@
 		"group/system",
 		"custom/nepalidate",
 		"clock",
-		"custom/power",
+		"custom/panel",
     ],
-	"custom/power": {
-		"format" : "⏻",
-			"tooltip": false,
-			"menu": "on-click",
-			"menu-file": "~/.config/waybar/popup_menus/power_menu.xml",
-			"menu-actions": {
-				"shutdown": "systemctl poweroff",
-				"reboot": "reboot",
-				"suspend": "systemctl suspend",
-				"lock": "loginctl lock-session",
-			},
-	},
-	"group/audio": {
-		"orientation": "inherit",
-		"drawer": {
-			"transition-duration": 500,
-			"children-class": "not-power",
-			"transition-left-to-right": true,
-		},
-		"modules": [
-			"pulseaudio",
-			"pulseaudio/slider",
-		]
+	"custom/panel": {
+		"format": "󰕮",
+		"tooltip": false,
+		"on-click": "~/.config/waybar/panel/panel.py",
 	},
 	"group/system": {
 		"orientation": "horizontal",
 		"modules": [
 			"custom/updates",
-			"idle_inhibitor",
-			"group/audio",
-			"backlight",
+			"pulseaudio",
 			"network",
-			"custom/tailscale",
 			"custom/battery"
 		]
 	},
@@ -83,7 +61,7 @@
 		"format": "{title}",
 		"icon": true,
 		"icon-size": 16,
-		"max-length": 50,
+		"max-length": 40,
 		"separate-outputs": true,
 	},
 	"mpris": {
@@ -121,11 +99,6 @@
 		"format": "{}",
 		"tooltip": true,
 	},
-	"pulseaudio/slider": {
-		"min": 0,
-		"max": 30,
-		"orientation": "horizontal"
-	},
 	"pulseaudio": {
 		"format": "{icon}",
 		"format-bluetooth": "{icon}",
@@ -145,19 +118,6 @@
 		"on-click": "pavucontrol",
 		"ignored-sinks": ["Easy Effects Sink"]
 	},
-	"backlight": {
-		"device": "intel_backlight",
-		"format": "{icon} {percent}%",
-		"scroll-step": 10,
-		"states": {
-			"low": 33,
-			"medium": 66,
-			"high": 90
-		},
-		"format-icons": ["󰃞", "󰃟", "󰃠"],
-		"tooltip": true,
-		"tooltip-format": "{icon} {percent}%"
-	},
 	"network": {
 		"format": "{ifname}",
 		"format-wifi": "",
@@ -170,15 +130,6 @@
 		"on-click": "~/.config/waybar/scripts/waybar-wifi.sh",
 		"max-length": 20
 	},
-	"idle_inhibitor": {
-		"format": "{icon}",
-		"format-icons": {
-			"activated": "󰅶",
-			"deactivated": "󰛊",
-		},
-		"tooltip-format-activated": "Keep awake: on",
-		"tooltip-format-deactivated": "Keep awake: off",
-	},
 	"custom/updates": {
 		"exec": "~/.config/waybar/scripts/waybar-updates.sh",
 		"interval": 3600,
@@ -187,13 +138,6 @@
 		"format": "{text}",
 		"tooltip": true,
 		"on-click": "ghostty -e sh -c 'sudo pacman -Syu; pkill -RTMIN+8 -x waybar; printf \"\\nPress Enter to close\"; read -r _'",
-	},
-	"custom/tailscale": {
-		"exec": "~/.config/waybar/scripts/waybar-tailscale.sh",
-		"interval": 10,
-		"return-type": "json",
-		"format": "{text}",
-		"tooltip": true,
 	},
 	"custom/nepalidate": {
 		"exec": "~/.config/waybar/scripts/waybar-nepalidate.sh",
