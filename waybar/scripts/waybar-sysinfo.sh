@@ -154,6 +154,17 @@ temp_color() {
 	fi
 }
 
+# Prints an icon. The critical blink in style.css only reaches icons without a
+# colour of their own, so every icon that isn't critical gets one.
+stat_icon() {
+	local icon=$1 value=${2:-0}
+	if ((value >= 90)); then
+		printf '%s' "$icon"
+	else
+		printf "<span foreground='#b9cbe7'>%s</span>" "$icon"
+	fi
+}
+
 # ── Gather data ──────────────────────────────────────────────────────────────
 
 # Run cpu sampling and network sampling concurrently to cut wall time.
@@ -226,11 +237,11 @@ temp_gap="  "
 ((temp_int >= 100)) && temp_gap=" "
 
 text="\
-󰍛 ${core_bar_text} \
-󰘚 <span foreground='${ram_col}'>${ram_text}</span> \
-󱃃 <span foreground='${temp_col}'>${temp_display}</span>${temp_gap}\
-󰇚 <span foreground='#8fce6a'>${net_dl_short}</span> \
-󰕒 <span foreground='#8fce6a'>${net_ul_short}</span> \
+$(stat_icon "󰍛") ${core_bar_text} \
+$(stat_icon "󰘚" "$ram_pct") <span foreground='${ram_col}'>${ram_text}</span> \
+$(stat_icon "󱃃" "$temp_int") <span foreground='${temp_col}'>${temp_display}</span>${temp_gap}\
+$(stat_icon "󰇚") <span foreground='#8fce6a'>${net_dl_short}</span> \
+$(stat_icon "󰕒") <span foreground='#8fce6a'>${net_ul_short}</span> \
 "
 
 tooltip_header="<b>System Monitor</b>\n\n"
