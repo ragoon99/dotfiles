@@ -221,11 +221,14 @@ temp_int=0
 # ── Compose Waybar JSON output ───────────────────────────────────────────────
 
 ram_text=$(printf '%-10s' "${ram_used}/${ram_total}G")
+# A third digit uses up one of the spaces after it, so the bar doesn't shift
+temp_gap="  "
+((temp_int >= 100)) && temp_gap=" "
 
 text="\
 󰍛 ${core_bar_text} \
 󰘚 <span foreground='${ram_col}'>${ram_text}</span> \
-󱃃 <span foreground='${temp_col}'>${temp_display}</span>  \
+󱃃 <span foreground='${temp_col}'>${temp_display}</span>${temp_gap}\
 󰇚 <span foreground='#8fce6a'>${net_dl_short}</span> \
 󰕒 <span foreground='#8fce6a'>${net_ul_short}</span> \
 "
