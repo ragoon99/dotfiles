@@ -12,7 +12,8 @@
 	"custom/panel": {
 		"format": "󰕮",
 		"tooltip": false,
-		"on-click": "~/.config/waybar/panel/panel.py",
+		// Shows or hides the running panel, or starts it if it isn't running
+		"on-click": "busctl --user call dotfiles.waybar.panel /dotfiles/waybar/panel org.freedesktop.Application Activate 'a{sv}' 0 || ~/.config/waybar/panel/panel.py",
 	},
 	"group/audio": {
 		"orientation": "inherit",

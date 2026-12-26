@@ -1,7 +1,8 @@
-# Turn parts of the bar on (true) or off (false).
+# Turn parts of the bar and the control panel on (true) or off (false).
 #
-# Reload with Alt+Shift+R. Modules appear in the order listed here, and lines can
-# be moved within or between sections.
+# Bar:   reload with Alt+Shift+R. Modules appear in the order listed here, and
+#        lines can be moved within or between sections.
+# Panel: applies the next time it opens.
 
 [bar.left]
 "hyprland/workspaces" = true
@@ -22,3 +23,32 @@
 "group/audio" = true
 "network" = true
 "custom/battery" = true
+
+[panel]
+clock = true
+nepali-date = true
+profile = true
+
+[panel.power]
+shutdown = true
+restart = true
+logout = true
+suspend = true
+
+[panel.toggles]
+wifi = true
+notifications = true
+sound = true
+microphone = true
+keep-awake = true
+tailscale = true
+
+[panel.sliders]
+brightness = true
+volume = true
+
+[panel.meters]
+cpu = true
+memory = true
+system-disk = true
+home-disk = true  # only shown when /home is a separate partition

@@ -1,6 +1,11 @@
 #!/usr/bin/python3
 """Control panel opened from Waybar. Running it again closes it.
 
+Starting Python and GTK takes a moment, so the panel stays running while hidden.
+Hyprland starts it with --gapplication-service, and Waybar shows or hides it over
+D-Bus. Restart it to apply changes to this file or to the stylesheets. Its parts
+are turned on and off in ../components.toml, which is read again when it changes.
+
 Dependencies: python-gobject, gtk-layer-shell, wpctl, brightnessctl, mako, systemd
 """
 # The shebang is absolute because pyenv's python doesn't have python-gobject
@@ -10,7 +15,9 @@ import pwd
 import os
 import shutil
 import subprocess
+import sys
 import time
+import tomllib
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from pathlib import Path
@@ -29,6 +36,7 @@ from gi.repository import Gdk, GLib, Gtk, GtkLayerShell  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 SCRIPTS = HERE.parent / "scripts"
+COMPONENTS = HERE.parent / "components.toml"
 HOME = Path.home()
 WIDTH = 350
 
@@ -215,7 +223,8 @@ class Slider:
             GLib.idle_add(self.show, *state)
 
     def show(self, position, text):
-        if time.monotonic() - self.changed_at < 1:
+        # No parent means the panel was rebuilt while the value was being read
+        if time.monotonic() - self.changed_at < 1 or not self.scale.get_parent():
             return
         with self.scale.handler_block(self.handler):
             self.scale.set_value(position)
@@ -230,27 +239,78 @@ class Panel(Gtk.Application):
         self.toggles = []
         self.last_cpu = cpu_times()
         self.sliders = []
+        self.timers = []
+        self.components = {}
+        self.components_changed = None
 
-    def do_activate(self):
-        # A second launch lands here in the running panel: close it
-        if self.window:
-            self.quit()
-            return
-        self.build()
-        self.update_meters()
-        self.refresh()
-        self.sync_sliders()
-        GLib.timeout_add(400, lambda: self.update_meters() and False)
-        GLib.timeout_add_seconds(2, self.update_meters)
-        GLib.timeout_add_seconds(3, self.refresh)
-        GLib.timeout_add_seconds(1, self.sync_sliders)
-
-    def build(self):
+    def do_startup(self):
+        Gtk.Application.do_startup(self)
+        self.hold()  # keep running while hidden
         provider = Gtk.CssProvider()
         provider.load_from_path(str(HERE / "panel.css"))
         Gtk.StyleContext.add_provider_for_screen(
             Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_USER
         )
+        self.load_components()
+        self.build()
+
+    def load_components(self):
+        """Returns whether components.toml changed. Keeps the old settings if it is broken."""
+        try:
+            changed = COMPONENTS.stat().st_mtime_ns
+            if changed == self.components_changed:
+                return False
+            self.components_changed = changed
+            self.components = tomllib.loads(COMPONENTS.read_text()).get("panel", {})
+        except (OSError, ValueError) as error:
+            print(f"components.toml not applied: {error}", file=sys.stderr)
+            return False
+        return True
+
+    def enabled(self, *path):
+        """Whether a part is turned on. Parts that aren't listed are on."""
+        setting = self.components
+        for key in path:
+            if isinstance(setting, dict):
+                setting = setting.get(key, True)
+        return bool(setting)
+
+    def do_activate(self):
+        if self.window.get_visible():
+            self.close()
+        else:
+            self.open()
+
+    def open(self):
+        if self.load_components():
+            self.window.destroy()
+            self.build()
+        self.last_cpu = cpu_times()
+        # Only runs while the panel is open
+        for seconds, update in (
+            (1, self.update_clock),
+            (60, self.update_nepali_date),
+            (2, self.update_meters),
+            (3, self.refresh),
+            (1, self.sync_sliders),
+        ):
+            update()
+            self.timers.append(GLib.timeout_add_seconds(seconds, update))
+        GLib.timeout_add(400, lambda: self.update_meters() and False)
+        self.window.set_focus(None)
+        self.window.show()
+
+    def close(self):
+        self.window.hide()
+        while self.timers:
+            GLib.source_remove(self.timers.pop())
+        # Don't reopen on a "Shut down?" question
+        if self.stack:
+            self.stack.set_visible_child_full("main", Gtk.StackTransitionType.NONE)
+        return True
+
+    def build(self):
+        self.toggles, self.sliders, self.bars, self.stack = [], [], {}, None
 
         # The window covers everything below the bar, so a click outside the
         # panel closes it
@@ -265,8 +325,9 @@ class Panel(Gtk.Application):
         GtkLayerShell.set_keyboard_mode(window, GtkLayerShell.KeyboardMode.EXCLUSIVE)
         for edge in ("TOP", "BOTTOM", "LEFT", "RIGHT"):
             GtkLayerShell.set_anchor(window, getattr(GtkLayerShell.Edge, edge), True)
-        window.connect("button-press-event", lambda *_: self.quit())
+        window.connect("button-press-event", lambda *_: self.close())
         window.connect("key-press-event", self.on_key)
+        window.connect("delete-event", lambda *_: self.close())
 
         content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, name="panel")
         content.set_size_request(WIDTH, -1)
@@ -277,17 +338,18 @@ class Panel(Gtk.Application):
             self.slider_rows(),
             self.meters(),
         ):
-            content.pack_start(section, False, False, 0)
+            if section:
+                content.pack_start(section, False, False, 0)
 
         catcher = Gtk.EventBox(halign=Gtk.Align.END, valign=Gtk.Align.START)
         catcher.connect("button-press-event", lambda *_: True)
         catcher.add(content)
         window.add(catcher)
-        window.show_all()
+        catcher.show_all()
 
     def on_key(self, _window, event):
         if event.keyval == Gdk.KEY_Escape:
-            self.quit()
+            self.close()
         return False
 
     def button(self, icon, tooltip, action, *classes):
@@ -299,7 +361,7 @@ class Panel(Gtk.Application):
     def launch(self, command, delay=0.0):
         """Closes the panel and starts a command, optionally once it is gone."""
         spawn(f"sleep {delay}; {command}" if delay else command)
-        self.quit()
+        self.close()
 
     # Date and time
 
@@ -314,13 +376,11 @@ class Panel(Gtk.Application):
         left, self.time, self.date = column(0, "big", "date")
         right, self.nepali_day, self.nepali_month = column(1, "big", "date")
         row = Gtk.Box()
-        row.pack_start(left, True, True, 0)
-        row.pack_end(right, False, False, 0)
-        self.update_clock()
-        self.update_nepali_date()
-        GLib.timeout_add_seconds(1, self.update_clock)
-        GLib.timeout_add_seconds(60, self.update_nepali_date)
-        return card(row)
+        if self.enabled("clock"):
+            row.pack_start(left, True, True, 0)
+        if self.enabled("nepali-date"):
+            row.pack_end(right, False, False, 0)
+        return card(row) if row.get_children() else None
 
     def update_clock(self):
         self.time.set_text(time.strftime("%H:%M"))
@@ -337,12 +397,13 @@ class Panel(Gtk.Application):
             GLib.idle_add(self.nepali_day.set_text, day)
             GLib.idle_add(self.nepali_month.set_text, f"{month} {year}")
 
-        self.workers.submit(read)
+        if self.enabled("nepali-date"):
+            self.workers.submit(read)
         return True
 
     # Profile and power
 
-    def profile_and_power(self):
+    def profile(self):
         face = HOME / ".face"
         avatar = Gtk.Box(name="avatar", halign=Gtk.Align.CENTER)
         avatar.set_size_request(84, 84)
@@ -357,12 +418,35 @@ class Panel(Gtk.Application):
         profile = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, valign=Gtk.Align.CENTER)
         profile.add(avatar)
         profile.add(name)
+        return profile
+
+    def power_buttons(self, orientation):
+        power = Gtk.Box(orientation=orientation, spacing=6, homogeneous=True)
+        for key, icon, label, command in (
+            ("shutdown", "󰐥", "Shut down", "systemctl poweroff"),
+            ("restart", "󰜉", "Restart", "systemctl reboot"),
+            ("logout", "󰍃", "Log out", LOG_OUT),
+        ):
+            if self.enabled("power", key):
+                power.add(self.button(icon, label, lambda a=label, c=command: self.ask_first(a, c), "power"))
+        if self.enabled("power", "suspend"):
+            power.add(self.button("󰤄", "Suspend", lambda: self.launch("systemctl suspend"), "power"))
+        return power if power.get_children() else None
+
+    def profile_and_power(self):
+        # Without the profile, the power buttons take its place in a row
+        if self.enabled("profile"):
+            main, power = self.profile(), self.power_buttons(Gtk.Orientation.VERTICAL)
+        else:
+            main, power = self.power_buttons(Gtk.Orientation.HORIZONTAL), None
+        if not main:
+            return None
 
         self.question = Gtk.Label(name="name")
         self.confirm = add_class(Gtk.Button(), "tile", "danger")
         self.confirm.connect("clicked", lambda *_: self.launch(self.pending))
         cancel = add_class(Gtk.Button(label="Cancel"), "tile")
-        cancel.connect("clicked", lambda *_: self.stack.set_visible_child_name("profile"))
+        cancel.connect("clicked", lambda *_: self.stack.set_visible_child_name("main"))
         answers = Gtk.Box(spacing=8, homogeneous=True)
         answers.add(cancel)
         answers.add(self.confirm)
@@ -371,21 +455,13 @@ class Panel(Gtk.Application):
         ask.add(answers)
 
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
-        self.stack.add_named(profile, "profile")
+        self.stack.add_named(main, "main")
         self.stack.add_named(ask, "confirm")
-
-        power = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        for icon, label, command in (
-            ("󰐥", "Shut down", "systemctl poweroff"),
-            ("󰜉", "Restart", "systemctl reboot"),
-            ("󰍃", "Log out", LOG_OUT),
-        ):
-            power.add(self.button(icon, label, lambda a=label, c=command: self.ask_first(a, c), "power"))
-        power.add(self.button("󰤄", "Suspend", lambda: self.launch("systemctl suspend"), "power"))
 
         row = Gtk.Box(spacing=8)
         row.pack_start(card(self.stack), True, True, 0)
-        row.pack_start(card(power), False, False, 0)
+        if power:
+            row.pack_start(card(power), False, False, 0)
         return row
 
     def ask_first(self, label, command):
@@ -400,21 +476,22 @@ class Panel(Gtk.Application):
         mute = lambda device: lambda: run("wpctl", "set-mute", device, "toggle")  # noqa: E731
         sink, source = "@DEFAULT_AUDIO_SINK@", "@DEFAULT_AUDIO_SOURCE@"
         row = Gtk.Box(spacing=8, homogeneous=True)
-        for icon_on, icon_off, state, action in (
-            ("󰖩", "󰖪", wifi_state, None),
-            ("󰂚", "󰂛", notification_state, lambda: run("makoctl", "mode", "-t", "do-not-disturb")),
-            ("󰕾", "󰖁", lambda: volume_state(sink, "Sound"), mute(sink)),
-            ("󰍬", "󰍭", lambda: volume_state(source, "Microphone"), mute(source)),
-            ("󰅶", "󰛊", keep_awake_state, toggle_keep_awake),
-            ("󰖂", "󰖂", tailscale_state, None),
+        for key, icon_on, icon_off, state, action in (
+            ("wifi", "󰖩", "󰖪", wifi_state, None),
+            ("notifications", "󰂚", "󰂛", notification_state, lambda: run("makoctl", "mode", "-t", "do-not-disturb")),
+            ("sound", "󰕾", "󰖁", lambda: volume_state(sink, "Sound"), mute(sink)),
+            ("microphone", "󰍬", "󰍭", lambda: volume_state(source, "Microphone"), mute(source)),
+            ("keep-awake", "󰅶", "󰛊", keep_awake_state, toggle_keep_awake),
+            ("tailscale", "󰖂", "󰖂", tailscale_state, None),
         ):
+            if not self.enabled("toggles", key):
+                continue
             button = self.button(icon_off, "", lambda a=action: self.toggle(a))
             row.add(button)
             self.toggles.append((button, icon_on, icon_off, state))
-        # Wi-Fi opens the network list instead of toggling
-        self.wifi = row.get_children()[0]
-        self.wifi.connect("clicked", lambda *_: self.launch(str(SCRIPTS / "waybar-wifi.sh"), 0.2))
-        return card(row)
+            if key == "wifi":  # opens the network list instead of toggling
+                button.connect("clicked", lambda *_: self.launch(str(SCRIPTS / "waybar-wifi.sh"), 0.2))
+        return card(row) if self.toggles else None
 
     def toggle(self, action):
         if action:
@@ -444,13 +521,17 @@ class Panel(Gtk.Application):
     def slider_rows(self):
         grid = Gtk.Grid(row_spacing=12, column_spacing=12)
         self.sliders = [
-            Slider(self.workers, "󰃠", "Brightness", 5, 100, read_brightness, write_brightness, brightness_text),
-            Slider(self.workers, "󰕾", "Volume", 0, VOLUME_LIMIT, read_volume, write_volume, volume_text),
+            Slider(self.workers, *options)
+            for key, *options in (
+                ("brightness", "󰃠", "Brightness", 5, 100, read_brightness, write_brightness, brightness_text),
+                ("volume", "󰕾", "Volume", 0, VOLUME_LIMIT, read_volume, write_volume, volume_text),
+            )
+            if self.enabled("sliders", key)
         ]
         for i, slider in enumerate(self.sliders):
             for column, widget in enumerate((slider.icon, slider.scale, slider.value)):
                 grid.attach(widget, column, i, 1, 1)
-        return card(grid)
+        return card(grid) if self.sliders else None
 
     def sync_sliders(self):
         for slider in self.sliders:
@@ -461,11 +542,15 @@ class Panel(Gtk.Application):
 
     def meters(self):
         grid = Gtk.Grid(row_spacing=10, column_spacing=12)
-        self.bars = {}
-        rows = [("cpu", "󰍛", "CPU"), ("ram", "󰘚", "Memory"), ("/", "󰋊", "System disk")]
+        rows = [
+            ("cpu", "cpu", "󰍛", "CPU"),
+            ("memory", "ram", "󰘚", "Memory"),
+            ("system-disk", "/", "󰋊", "System disk"),
+        ]
         # Only worth its own meter when it is a separate partition
         if os.stat("/home").st_dev != os.stat("/").st_dev:
-            rows.append(("/home", "󱂵", "Home disk"))
+            rows.append(("home-disk", "/home", "󱂵", "Home disk"))
+        rows = [row[1:] for row in rows if self.enabled("meters", row[0])]
         for i, (key, icon, name) in enumerate(rows):
             bar = Gtk.ProgressBar(hexpand=True, valign=Gtk.Align.CENTER)
             value = add_class(Gtk.Label(xalign=1, width_chars=12), "value")
@@ -475,7 +560,7 @@ class Panel(Gtk.Application):
                 grid.attach(widget, column, i, 1, 1)
             self.bars[key] = bar, value
 
-        return card(grid)
+        return card(grid) if self.bars else None
 
     def update_meters(self):
         total, idle = cpu_times()
@@ -491,11 +576,12 @@ class Panel(Gtk.Application):
             disk = shutil.disk_usage(mount)
             values.append((mount, disk.used / disk.total, f"{disk.used / 1024**3:.0f}/{disk.total / 1024**3:.0f} GB"))
         for key, fraction, text in values:
-            bar, value = self.bars[key]
-            bar.set_fraction(fraction)
-            value.set_text(text)
+            if key in self.bars:
+                bar, value = self.bars[key]
+                bar.set_fraction(fraction)
+                value.set_text(text)
         return True
 
 
 if __name__ == "__main__":
-    Panel().run()
+    Panel().run(sys.argv)
