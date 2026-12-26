@@ -175,13 +175,13 @@ window#waybar.empty #window {
     padding-right: 2px;
 }
 #custom-sysinfo.critical {
-    animation: blink 1s linear infinite;
+    animation: blink 0.5s steps(12) infinite alternate;
 }
 
+/* Fades the icons only. A bright background makes the block look bigger. */
 @keyframes blink {
     to {
-        background-color: #ffffff;
-        color: black;
+        color: @yoga-mat;
     }
 }
 
