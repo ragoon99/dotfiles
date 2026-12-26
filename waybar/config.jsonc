@@ -9,7 +9,7 @@
 	"reload_style_on_change": true,
     "modules-left": [
         "hyprland/workspaces",
-		"mpris",
+		"custom/media",
     ],
     "modules-center": [
 		"hyprland/window",
@@ -74,29 +74,15 @@
 		"max-length": 40,
 		"separate-outputs": true,
 	},
-	"mpris": {
-		"format": "{player_icon} {status_icon} {dynamic}",
-		"format-paused": "{player_icon} {status_icon} <i>{dynamic}</i>",
-		"status-icons": {
-			"playing": "",
-			"paused": ""
-		},
-		"player-icons": {
-			"default": "",
-			"chromium": "",
-			"firefox": "",
-			"spotify": "",
-			"vlc": "󰕼"
-		},
-		"dynamic-order": ["title", "artist"],
-		"dynamic-len": 40,
-		"dynamic-importance-order": ["title", "artist"],
-		"ellipsis": "...",
+	"custom/media": {
+		"exec": "~/.config/waybar/scripts/waybar-media.sh",
+		"interval": 1,
+		"return-type": "json",
+		"format": "{}",
 		"tooltip": true,
-		"tooltip-format": "{player}: {artist} - {title} ({album})",
 		"on-click": "playerctl play-pause",
 		"on-scroll-up": "playerctl next",
-		"on-scroll-down": "playerctl previous"
+		"on-scroll-down": "playerctl previous",
 	},
 	"tray": {
 		"icon-size": 20,

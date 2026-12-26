@@ -33,7 +33,7 @@ tooltip label {
 }
 
 /* Every block on the bar shares one pill shape */
-#workspaces, #mpris, #window, #tray, #custom-sysinfo,
+#workspaces, #custom-media, #window, #tray, #custom-sysinfo,
 #system, #clock, #custom-panel {
 	background-color: @sky-midnight;
 	color: @star-white;
@@ -128,23 +128,18 @@ window#waybar.empty #window {
     animation-direction: alternate;
 }
 
-#mpris {
+#custom-media {
 	font-size: 12px;
 }
 
-#mpris.playing {
+#custom-media.playing {
     color: @star-white;
     background-color: @grass-light;
 }
 
-#mpris.paused {
+#custom-media.paused {
     color: @star-white;
     background-color: @flower-gold;
-}
-
-#mpris.stopped {
-    color: @star-white;
-    background-color: @sky-midnight;
 }
 
 /* Volume slider, opens when hovering the audio icon */
