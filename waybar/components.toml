@@ -1,0 +1,24 @@
+# Turn parts of the bar on (true) or off (false).
+#
+# Reload with Alt+Shift+R. Modules appear in the order listed here, and lines can
+# be moved within or between sections.
+
+[bar.left]
+"hyprland/workspaces" = true
+"custom/media" = true
+
+[bar.center]
+"hyprland/window" = true
+
+[bar.right]
+"tray" = true
+"custom/sysinfo" = true
+"group/system" = true  # everything in bar.system
+"clock" = true
+"custom/panel" = true  # the button that opens the panel
+
+[bar.system]
+"custom/updates" = true
+"group/audio" = true
+"network" = true
+"custom/battery" = true
